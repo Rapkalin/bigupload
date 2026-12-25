@@ -5,7 +5,10 @@
 * [1.3 - backlog](#backlog)
 
 ### <a name="changelog"></a> >>> 1.1 - Change log
-#### => Tag 1.7.1 (current) / 2026.12.25
+#### => Tag 1.7.2 (current) / 2026.12.25
+- [Security] - Dependencies updated to fix their known vulnerabilities (Symfony 8.1.15, Twig 3.32.1, nelmio/security-bundle)
+
+#### => Tag 1.7.1 / 2026.12.25
 - [Evol] - CI sends the deployed packages to Yojimo (vulnerability watch) after each production deployment
 
 #### => Tag 1.7.0 / 2026.11.05
