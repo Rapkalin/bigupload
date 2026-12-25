@@ -129,3 +129,42 @@ jobs:
             console doctrine:migrations:migrate --no-interaction
             console importmap:install
             console asset:compile
+
+      # Veille des dépendances (Yojimo) : envoie la liste des paquets déployés en production.
+      # Guide complet : https://yojimo.com/documentation
+      # ⚠️ Un jeton = un site : ne pas copier cette étape dans preprod.yml avec le même jeton,
+      # la préprod et la production s'écraseraient l'une l'autre.
+      - name: Signaler l'inventaire à Yojimo
+        # Le déploiement a réussi : une veille injoignable ne doit pas le marquer en échec.
+        continue-on-error: true
+        env:
+          YOJIMO_TOKEN: ${{ secrets.YOJIMO_TOKEN }}
+          YOJIMO_URL: ${{ vars.YOJIMO_URL || secrets.YOJIMO_URL }}
+        run: |
+          # Guide d'installation : <YOJIMO_URL>/documentation
+          [ -n "$YOJIMO_TOKEN" ] && [ -n "$YOJIMO_URL" ] || { echo "Yojimo non configuré : envoi ignoré."; exit 0; }
+          [ -s composer.lock ] || { echo "composer.lock absent : rien à envoyer."; exit 0; }
+          while [ "${YOJIMO_URL%/}" != "$YOJIMO_URL" ]; do YOJIMO_URL="${YOJIMO_URL%/}"; done
+
+          body=$(mktemp); trace=$(mktemp)
+          # --http1.1 et « Expect: » vidé : sans eux, un proxy peut faire perdre le corps.
+          result=$(curl -sS --http1.1 -H "Expect:" -v -o "$body" -w '%{http_code} %{size_upload}' \
+            -X POST "$YOJIMO_URL/api/inventory" \
+            -H "X-Yojimo-Token: $YOJIMO_TOKEN" \
+            -F "lock=@composer.lock" 2>"$trace") || result="000 0"
+          code=${result%% *}; sent=${result##* }   # expansion et non « set -- » : zsh diffère
+
+          if [ "$code" = "200" ]; then cat "$body"; echo; exit 0; fi
+
+          # Yojimo explique lui-même chaque refus dans sa réponse : on n'ajoute ici que
+          # ce qu'un serveur ne peut pas savoir.
+          echo "Envoi de l'inventaire refusé (HTTP $code) :"
+          head -c 500 "$body"; echo
+          echo "→ composer.lock : $(wc -c < composer.lock) octets ; émis par curl : $sent."
+          if [ "$code" = "000" ]; then
+            echo "→ Aucune réponse : vérifiez YOJIMO_URL et le réseau."
+          elif head -c 200 "$body" | grep -qi '<html\|<!doctype'; then
+            echo "→ Réponse HTML : le SERVEUR WEB a refusé, Yojimo n'a rien vu."
+          fi
+          sed -E 's/(X-Yojimo-Token:).*/\1 ***/I' "$trace" | grep -E '^[*<>]' \
+            | grep -vE '^\* (TLSv|SSL|ALPN|Server certificate|  )' | head -30

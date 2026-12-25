@@ -5,7 +5,10 @@
 * [1.3 - backlog](#backlog)
 
 ### <a name="changelog"></a> >>> 1.1 - Change log
-#### => Tag 1.7.0 (current) / 2026.11.05
+#### => Tag 1.7.1 (current) / 2026.12.25
+- [Evol] - CI sends the deployed packages to Yojimo (vulnerability watch) after each production deployment
+
+#### => Tag 1.7.0 / 2026.11.05
 - [Evol][BIGUPL-7] - PHP 8.5 required (production web server on PHP 8.5), Symfony 8.1.11 and all dependencies up to date, Symfony recipes updated
 - [Evol][BIGUPL-7] - CI/CD on PHP 8.5 with YAML/Twig/container linters and database schema validation, Docker image on PHP 8.5 / Composer 2.11 / Nginx 1.30
 - [Fix][BIGUPL-7] - A file name longer than 255 bytes or with control characters failed (500) only once the whole file was uploaded: now refused before sending (400)
